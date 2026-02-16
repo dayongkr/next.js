@@ -1069,15 +1069,6 @@ export default class Router implements BaseRouter {
     skipNavigate?: boolean
   ) {
     if (process.env.__NEXT_CLIENT_ROUTER_FILTER_ENABLED) {
-      // Normalize: strip basePath so bloom filter checks use clean paths
-      // and basePath is only added back once for hard navigation URLs.
-      // Callers from change() pass `as` with basePath already applied.
-      if (hasBasePath(as)) {
-        as = removeBasePath(as)
-      }
-      if (resolvedAs && hasBasePath(resolvedAs)) {
-        resolvedAs = removeBasePath(resolvedAs)
-      }
       if (!this._bfl_s && !this._bfl_d) {
         const { BloomFilter } =
           require('../../lib/bloom-filter') as typeof import('../../lib/bloom-filter')
@@ -1224,7 +1215,9 @@ export default class Router implements BaseRouter {
     const isQueryUpdating = (options as any)._h === 1
 
     if (!isQueryUpdating && !options.shallow) {
-      await this._bfl(as, undefined, options.locale)
+      // _bfl expects paths without basePath; change() receives `as` with
+      // basePath already applied via prepareUrlAs, so strip it here.
+      await this._bfl(removeBasePath(as), undefined, options.locale)
     }
 
     let shouldResolveHref =
@@ -1618,7 +1611,7 @@ export default class Router implements BaseRouter {
 
       if (!isQueryUpdating && !options.shallow) {
         await this._bfl(
-          as,
+          removeBasePath(as),
           'resolvedAs' in routeInfo ? routeInfo.resolvedAs : undefined,
           nextState.locale
         )
