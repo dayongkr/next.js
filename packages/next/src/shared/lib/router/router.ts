@@ -1069,6 +1069,15 @@ export default class Router implements BaseRouter {
     skipNavigate?: boolean
   ) {
     if (process.env.__NEXT_CLIENT_ROUTER_FILTER_ENABLED) {
+      // Normalize: strip basePath so bloom filter checks use clean paths
+      // and basePath is only added back once for hard navigation URLs.
+      // Callers from change() pass `as` with basePath already applied.
+      if (hasBasePath(as)) {
+        as = removeBasePath(as)
+      }
+      if (resolvedAs && hasBasePath(resolvedAs)) {
+        resolvedAs = removeBasePath(resolvedAs)
+      }
       if (!this._bfl_s && !this._bfl_d) {
         const { BloomFilter } =
           require('../../lib/bloom-filter') as typeof import('../../lib/bloom-filter')
